@@ -1,0 +1,30 @@
+* { box-sizing:border-box }
+body { margin:0; width:410px; color:#20243b; background:#f8f9fe; font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif }
+header,.top,.tools,footer,label { display:flex; align-items:center; gap:9px }
+header { background:white; border-bottom:1px solid #e6e7f2; padding:13px 18px }
+h1,h2 { font-size:16px; line-height:1.4; margin:0 }
+h1 span { color:#6659da; font-size:14px; letter-spacing:-.4px }
+button { cursor:pointer; font:inherit; font-weight:600; color:#5747c2; border:none; background:none; padding:5px; border-radius:6px }
+button:hover { background:#edebff }
+button:disabled { opacity:.6; cursor:progress }
+header button,.top button,small,.tools #clear,footer label { margin-left:auto }
+main { padding:12px 18px 14px }
+input,textarea { color:inherit; background:white; border:1px solid #dedfeb; border-radius:10px; font:inherit; padding:10px 12px; min-width:0; width:100% }
+input:focus-visible,textarea:focus-visible,button:focus-visible { outline:2px solid #9286ed; outline-offset:1px }
+#title { margin-top:9px }
+section { padding:11px 0 0 }
+section label { color:#6759d8; font-size:12px; font-weight:700; padding:0 2px 6px }
+label span { color:#4b536a }
+small { font-size:11px; color:#757c92; font-weight:400 }
+textarea { height:94px; resize:none; display:block; line-height:1.62; font-size:14px }
+#en { font:16px/1.5 Georgia,serif }
+#en::placeholder { font:13px/1.6 "Microsoft YaHei",sans-serif }
+#numbers { margin-top:9px; color:#915712; font-size:12px; overflow-wrap:anywhere }
+.tools { margin:8px 0; font-size:12px; color:#676e86 }
+#status { max-width:240px }
+#clear { color:#747994 }
+#send { color:white; padding:11px; background:#6455db; width:100%; border-radius:10px; font-size:14px }
+#send:hover { background:#5444cb }
+footer { color:#686e86; font-size:11px; margin-top:11px; }
+footer label { gap:4px }
+#port { width:63px; padding:4px; border-radius:5px; }

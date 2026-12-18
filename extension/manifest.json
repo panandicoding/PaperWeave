@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "纸间 PaperWeave · 双语摘录",
+  "version": "1.6.0",
+  "minimum_chrome_version": "106",
+  "description": "选取论文片段，对照编辑中英文并核对数字。可独立使用，也可送入本机纸间工作台。",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "打开纸间双语摘录"
+  },
+  "icons": { "16": "16.png", "32": "32.png", "48": "48.png", "128": "128.png" },
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "background": { "service_worker": "worker.js" },
+  "externally_connectable": { "matches": ["http://127.0.0.1/*"] }
+}

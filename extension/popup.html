@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>纸间 · 双语摘录</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header><img src="48.png" alt="" width="32" height="32"><h1>纸间 <span>PaperWeave</span></h1>
+    <button id="home">打开工作台 ↗</button></header>
+  <main>
+    <div class="top"><h2>双语摘录</h2><button id="clip">＋ 读取网页选区</button></div>
+    <input id="title" type="text" aria-label="稿件标题" maxlength="200" placeholder="给摘录起个标题（可选）">
+    <section>
+      <label for="en">EN <span>英文原文</span><small id="wc"></small></label>
+      <textarea id="en" lang="en" maxlength="60000" placeholder="粘贴英文，或选中网页文字后点击读取"></textarea>
+    </section>
+    <section>
+      <label for="zh">中 <span>中文对照</span><small id="cc"></small></label>
+      <textarea id="zh" maxlength="60000" placeholder="输入中文对照，也可以只摘录一侧"></textarea>
+    </section>
+    <div id="numbers" hidden></div>
+    <div class="tools"><span id="status" role="status">本次浏览器会话内暂存</span>
+      <button id="clear">清空</button><button id="copy">复制双语</button>
+    </div>
+    <button id="send">送入本机工作台 →</button>
+    <footer><span>仅发送标题与正文，导入后不自动调用模型。</span>
+      <label>端口 <input id="port" type="number" min="1024" max="65535" aria-label="本机端口" value="5180"></label></footer>
+  </main>
+</body>
+</html>

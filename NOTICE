@@ -1,0 +1,14 @@
+PaperWeave / 纸间
+Copyright (C) 2026 PaperWeave contributors
+
+Source and build instructions: https://github.com/panandicoding/PaperWeave
+This program and the accompanying browser extension are distributed under
+the GNU Affero General Public License version 3 only (AGPL-3.0-only).
+See LICENSE. There is no warranty, to the extent permitted by law.
+
+PyMuPDF and MuPDF are products of Artifex Software, Inc. This project uses
+their open-source AGPL distribution. See https://pymupdf.readthedocs.io/
+for licensing information. PDF output is generated with ReportLab.
+The Windows package contains third-party notices under licenses/.
+Third-party components remain subject to their respective licenses.
+PaperWeave is independent of the model providers listed in its settings.

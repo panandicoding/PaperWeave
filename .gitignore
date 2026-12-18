@@ -1,0 +1,61 @@
+# runtime data (papers, uploads, local API key)
+data/
+
+# python cache / test cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# local scratch / test artifacts
+.tmp_*/
+.tmp_shots/
+tests/__pycache__/
+
+# Local overrides, database snapshots, and source builds
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.db.bak*
+*.sqlite
+*.sqlite3
+settings.json
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+# Private workspaces, packaging and local test profiles
+.tmp*
+pw_msi_*/
+.local/
+build/
+*.spec
+*.msi
+*.exe
+*.zip
+*.pem
+*.key
+*.pfx
+*.pptx
+*.docx
+*.pdf
+*.tex
+*.md.bak
+uploads/
+*.db-shm
+*.db-wal
+*.bak
+*.tmp
+*.sqlite-*
+*.har
+*.trace
+*.jsonl
+*.csv
+*.env
+.vscode/
+.idea/
+__MACOSX/

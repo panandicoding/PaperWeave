@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>纸间 PaperWeave · 双语论文精修工作台</title>
+  <meta name="description" content="中文优先的论文双语精修工作台：导入 PDF / Word / LaTeX，双向同步、审阅改写建议、批注和投稿质检。">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/library.css">
+  <link rel="stylesheet" href="/static/css/editor.css">
+</head>
+<body>
+  <div id="app">
+    <div class="boot-splash">
+      <div class="boot-mark">
+        <img src="/static/favicon.svg" width="44" height="44" alt="">
+      </div>
+      <div class="boot-text">正在展开稿纸…</div>
+    </div>
+  </div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+  <div id="modal-root"></div>
+  <input type="file" id="global-file-input" hidden
+         accept=".pdf,.docx,.tex,.md,.markdown,.txt">
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+name: 报告问题
+description: 用虚构数据描述可复现的问题，安全漏洞请走私密渠道
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 请勿粘贴 API Key、原稿、完整日志或真实截图。安全漏洞请参阅 SECURITY.md。
+  - type: input
+    id: version
+    attributes:
+      label: 版本、安装方式、系统和浏览器
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 最小复现步骤及合成样例
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际现象和预期结果
+    validations:
+      required: true
