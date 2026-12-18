@@ -34,9 +34,16 @@ jobs:
       - run: python tools/package_source.py
       - run: python tools/build_windows.py
       - run: python tools/audit_release.py --windows
+      - name: Check per-user install and uninstall
+        run: ./tools/test_installer.ps1 -Package (Get-Item dist/*-windows-x64.msi).FullName
       - name: Create release for the verified tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh release view "$env:GITHUB_REF_NAME" --json url --jq '.url'
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host 'Release already exists. Keeping its notes and assets unchanged.'
+            exit 0
+          }
           $files = (Get-ChildItem dist -File).FullName
           gh release create "$env:GITHUB_REF_NAME" --verify-tag --title "PaperWeave $env:GITHUB_REF_NAME" --generate-notes @files

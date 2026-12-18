@@ -1,0 +1,46 @@
+name: Verify published installer
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/installer.yml
+      - tools/test_installer.ps1
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Download from this repository and check SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          if (!$tag) {
+            $tag = gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty'
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to list releases.' }
+            if (!$tag) { Write-Host 'No published version yet.'; exit 0 }
+          }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Unexpected release tag.' }
+          $file = "PaperWeave-$($tag.Substring(1))-windows-x64.msi"
+          gh release download $tag --pattern $file --pattern SHA256SUMS.txt --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed.' }
+          $msi = Join-Path $env:RUNNER_TEMP $file
+          $hash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
+          $checksums = Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt')
+          if ($checksums -notcontains "$hash  $file") { throw 'SHA-256 mismatch.' }
+          Write-Host "$file verified ($hash)"
+          "MSI=$msi" >> $env:GITHUB_ENV
+      - name: Install, run the sample and uninstall
+        if: env.MSI != ''
+        run: ./tools/test_installer.ps1 -Package $env:MSI
