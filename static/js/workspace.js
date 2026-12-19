@@ -1983,7 +1983,7 @@ function historyHtml() {
   }
   return `<div class="assist-kicker"><span>修订记录</span><span class="ak-loc">${W.revisions.length} 条${W.revLoading ? ` · <span class="refreshing">${icon('loader', 11, 'spin')} 刷新中</span>` : ''}</span></div>
     <button type="button" class="snapshot-entry" data-open-snapshots>
-      ${icon('history', 18)} <span><b>整篇快照</b><small>保存版本或回滚全文</small></span>${icon('chevronRight',16)}
+      ${icon('history', 18)} <span><b>整篇快照</b><small>对比改动、按段恢复或回滚全文</small></span>${icon('chevronRight',16)}
     </button>
     <div class="rev-toolbar">
       <div class="segmented small" id="rev-scope" role="group" aria-label="修订范围">
@@ -3334,7 +3334,10 @@ export async function mountWorkspace(container, paperId, { actions, getSettings 
   };
   topMenuEl = W.dom.topMenu;
   try {
-    if (sessionStorage.getItem('pw-restored') === paperId) {
+    if (sessionStorage.getItem('pw-restored-parts') === paperId) {
+      sessionStorage.removeItem('pw-restored-parts');
+      toast('已恢复所选段落，操作前的整篇快照已保存。', 'success', { duration: 6000 });
+    } else if (sessionStorage.getItem('pw-restored') === paperId) {
       sessionStorage.removeItem('pw-restored');
       toast('整篇已回滚，可在快照中恢复回滚前的稿件。', 'success', { duration: 6000 });
     }

@@ -1,6 +1,15 @@
 # 构建与发布
 
-发布前请在干净的源码检出目录操作，不要将运行中的数据目录加入版本控制。手动修改 `app.py` 和 `extension/manifest.json` 的版本号并更新 CHANGELOG。所有构建工具均从仓库根目录运行。
+## 每个正式版都同步到 GitHub
+
+在干净的源码检出目录操作，不要将运行中的数据目录加入版本控制。所有构建工具均从仓库根目录运行。
+
+1. 同次更新 `app.py` 的 VERSION、`extension/manifest.json` 的 version 和 `CHANGELOG.md` 顶部的 `## X.Y.Z` 章节，使用新的三段式版本号。提交本次源码、测试、截图和文档，在干净目录复核发布清单和敏感信息。
+2. 将同一提交推送或合并至 GitHub 的 main 分支。Actions 中的 **Tests** 会在 Windows、Linux 上运行测试，全部通过后调用 **Release**。拉取请求不发布。常规提交使用已有版本号时会跳过发布。
+3. 新版本会按变更日志生成发布说明，构建两份 Windows 包、扩展和源码，生成校验表。在临时环境验证安装与卸载后，自动为通过测试的提交创建对应的 Git 标签和 GitHub Release。请在 Releases 查看版本、提交和五份附件。
+4. 若失败，修复问题后再次推送，或在 Actions → Tests 中对 main 重新运行。已有版本和草稿均不覆盖，同名标签指向不同提交时拒绝发布。已公开的版本需要修正时递增版本号。手动推送标签时用 `vX.Y.Z`，必须与源码版本一致。
+
+发布计划可在本地预览，运行 `python tools/release_notes.py --write dist/notes.md`。自动化只在代码同步至 GitHub 后执行，不读取或上传本地工作目录。
 
 ## 源码和扩展
 
@@ -32,5 +41,5 @@ py -3.12 -m venv .venv
 
 - 清单变更与依赖升级需人工审查。扫描源码、最终文件和 Git 历史，核对 Windows 包的许可证目录。检查 `SHA256SUMS.txt` 是否列出全部四个发布文件。
 - 按 AGPL-3.0-only 提供对应源码与构建说明，保持 Windows 二进制、源码和许可证同时可获取。第三方代码按各自许可提供，保留通知。当前 PDF 解析使用 [PyMuPDF 1.28.2 的发布源码](https://pypi.org/project/PyMuPDF/1.28.2/#files)及 [MuPDF](https://github.com/ArtifexSoftware/mupdf)。分发前复核对应源代码可获取性和第三方许可义务。
-- 从通过检查的提交打 `vX.Y.Z` 标签。发布工作流核对标签和版本，执行测试、重新制作四个包与校验文件，最后调用 GitHub CLI 发布。工作流仅在标签上具有写入权限。请确认仓库 Actions 可用，检查运行结果和 Release 下载链接。
+- 测试和版本检查仅需读取仓库，发布任务使用 GitHub 提供的临时令牌写入版本和附件。确认仓库 Actions 可用，检查运行结果和 Release 下载链接。
 - 扩展商店提交是独立流程，需要开发者账号、隐私声明、实机截图和审核。仅发布 ZIP 不会自动上架。

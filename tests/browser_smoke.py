@@ -229,6 +229,61 @@ def run(url, channel, screenshots, mock_base):
         get('[data-confirm="delete"]').click()
         expect(get(".snapshot-item")).to_have_count(2)
         page.keyboard.press("Escape")
+        page.set_viewport_size({"width": 1440, "height": 900})
+        # A final bilingual review uses a fresh baseline and no remote model.
+        endpoint = url + "api/papers/" + page.url.rsplit("/", 1)[-1]
+        paper = ctx.request.get(endpoint).json()
+        initial = [s for s in paper["segments"] if s["kind"] == "paragraph"]
+        sample = next(s for s in initial if "1,200" in s["en"])
+        other = next(s for s in initial if s["id"] != sample["id"])
+        snap = ctx.request.post(endpoint + "/snapshots", data={"name": "提交合作者前"}).json()["snapshot"]["id"]
+        edit_url = url + "api/segments/" + sample["id"]
+        for side in ("en", "zh"):
+            assert ctx.request.patch(edit_url, data={"side": side, "value": sample[side].replace("1,200", "1,250")}).ok
+        assert ctx.request.patch(url + "api/segments/" + other["id"],
+                                 data={"side": "en", "value": other["en"] + " See Appendix A."}).ok
+        assert ctx.request.put(edit_url + "/note", data={"text": "待查原始记录", "version": sample["meta"].get("note_version", 0)}).ok
+        assert ctx.request.post(endpoint + "/glossary", data={"en": "peer review", "zh": "同行评审"}).ok
+        page.reload()
+        get("#btn-more").click()
+        get('[data-top-action="snapshots"]').click()
+        get('[data-snap="compare"]').first.click()
+        expect(get('.cmp-item[data-action="edited"]')).to_have_count(2)
+        expect(get('.cmp-list ins').first).to_have_text("1,250")
+        expect(get('.cmp-list del').first).to_have_text("1,200")
+        expect(get('#cmp-restore')).to_be_disabled()
+        get('.cmp-title input').first.check()
+        modal_fit()
+        get('.comparison-modal .modal-body').evaluate('el => el.scrollTop = 0')
+        capture("comparison")
+        get('[data-view="pair"]').click()
+        expect(get('.cmp-pair').first).to_be_visible()
+        get('.cmp-tabs [data-filter="numbers"]').click()
+        expect(get('.cmp-item')).to_have_count(1)
+        expect(get('#cmp-restore')).to_be_disabled()
+        with page.expect_download() as changes:
+            get('#cmp-download').click()
+        summary = changes.value.path().read_text(encoding="utf-8-sig")
+        assert "1,250" in summary and "1,200" in summary and "待查原始记录" not in summary
+        get('#cmp-to').select_option(baseline)
+        expect(get('#cmp-restore')).to_be_hidden()
+        expect(get('.cmp-title input')).to_have_count(0)
+        get('#cmp-to').select_option('')
+        get('.cmp-tabs [data-filter="numbers"]').click()
+        get('.cmp-title input').check()
+        get('#cmp-restore').click()
+        get('[data-cancel-restore]').click()
+        get('#cmp-restore').click()
+        with page.expect_navigation():
+            get('[data-do-restore]').click()
+        expect(get('.toast').first).to_contain_text('已恢复所选段落')
+        updated = ctx.request.get(endpoint).json()
+        blocks = {s["id"]: s for s in updated["segments"]}
+        assert blocks[sample["id"]]["en"] == sample["en"]
+        assert blocks[sample["id"]]["meta"]["review_note"]["text"] == "待查原始记录"
+        assert blocks[other["id"]]["en"].endswith(" See Appendix A.")
+        history = ctx.request.get(endpoint + '/snapshots').json()["snapshots"]
+        assert history[0]["automatic"] and history[1]["id"] == snap
         assert not errors, errors
         browser.close()
 

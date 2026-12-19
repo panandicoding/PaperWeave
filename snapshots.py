@@ -84,3 +84,97 @@ def restore(conn, paper_id, current, target):
                      [(paper_id, term["en"], term["zh"], term["note"], term["created_at"])
                       for term in target["glossary"]])
     return backup
+
+
+def _visible(data):
+    return {s["id"]: s for s in data["segments"] if not dbm._loads(s["meta"], {}).get("hidden")}
+
+
+def restorable(before, after):
+    old, new = _visible(before), _visible(after)
+    return {key for key in old.keys() & new.keys()
+            if old[key]["kind"] == new[key]["kind"] != "locked"
+            and any(old[key][side] != new[key][side] for side in ("en", "zh"))}
+
+
+def _note(row):
+    note = dbm._loads(row.get("meta"), {}).get("review_note")
+    if not note:
+        return ""
+    return ("已解决 · " if note.get("resolved") else "待处理 · ") + note["text"]
+
+
+def compare(before, after):
+    """Compare content, ignoring storage IDs, translation jobs and timestamps."""
+    import qa
+
+    changes = []
+    old, new = _visible(before), _visible(after)
+    eligible = restorable(before, after)
+    labels = {"title": "标题", "heading": "小节", "paragraph": "正文", "locked": "锁定内容"}
+    # Inserting a paragraph renumbers later rows. Only stable IDs establish identity.
+    for key in sorted(old.keys() | new.keys(), key=lambda k: (new.get(k, old.get(k))["seq"], k)):
+        a, b = old.get(key, {}), new.get(key, {})
+        block = b or a
+        location = dict(id=key, seq=block["seq"], label=labels.get(block["kind"], "正文"),
+                        section=block["section"][:100])
+        action = "added" if not a else "removed" if not b else "edited"
+        fields = []
+        for side in ("en", "zh"):
+            left, right = a.get(side, ""), b.get(side, "")
+            if left != right:
+                fields.append(dict(key=side, before=left, after=right,
+                                   numbers=qa.extract_numbers(left) != qa.extract_numbers(right)))
+        if fields or action != "edited":
+            changes.append(dict(**location, category="text", action=action, fields=fields,
+                                selectable=key in eligible))
+        prev, curr = _note(a), _note(b)
+        if prev != curr:
+            changes.append(dict(**location, category="note", fields=[
+                dict(key="note", before=prev, after=curr)]))
+
+    left, right = ({t["en"]: t for t in data["glossary"]} for data in (before, after))
+    for term in sorted(left.keys() | right.keys()):
+        a, b = left.get(term, {}), right.get(term, {})
+        fields = [dict(key=k, before=a.get(k, ""), after=b.get(k, "")) for k in ("zh", "note")
+                  if a.get(k, "") != b.get(k, "")]
+        if fields:
+            changes.append(dict(category="term", label=term, fields=fields))
+
+    for field, label in (("title", "论文标题"), ("authors", "作者"), ("venue", "期刊或会议"),
+                         ("status", "论文状态"), ("notes", "写作偏好")):
+        prev, curr = before["paper"][field], after["paper"][field]
+        if prev != curr:
+            changes.append(dict(category="info", label=label, fields=[
+                dict(key=field, before=prev, after=curr)]))
+    return changes
+
+
+def restore_selected(conn, paper_id, current, target, sid, ids):
+    """Copy only the bilingual text and sync direction. Keep live notes and original sources."""
+    backup = save(conn, paper_id, current, f"恢复 {len(ids)} 段前的自动快照", automatic=True)
+    now = dbm.utcnow()
+    old = _visible(target)
+    meta = dbm._loads(current["paper"]["meta"], {})
+    meta["restore_id"] = backup["id"]
+    title = current["paper"]["title"]
+    for row in current["segments"]:
+        key = row["id"]
+        if key not in ids:
+            continue
+        saved = old[key]
+        target_side = saved["sync_target"]
+        sync_state = saved["sync_state"]
+        if sync_state in ("translating", "error"):
+            sync_state = "zh_to_en" if target_side == "en" else "en_to_zh"
+        conn.execute("UPDATE segments SET en=?,zh=?,sync_state=?,sync_target=?,error=NULL,warn=NULL,"
+                     "rev=rev+1,updated_at=? WHERE paper_id=? AND id=?",
+                     (saved["en"], saved["zh"], sync_state, target_side, now, paper_id, key))
+        for side in ("en", "zh"):
+            dbm.add_revision(conn, paper_id, key, side, "snapshot", row[side], saved[side],
+                             {"snapshot_id": sid})
+        if row["kind"] == "title":
+            title = target["paper"]["title"]
+    conn.execute("UPDATE papers SET meta=?,title=?,updated_at=? WHERE id=?",
+                 (json.dumps(meta, ensure_ascii=False), title, now, paper_id))
+    return backup

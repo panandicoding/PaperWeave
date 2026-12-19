@@ -3,6 +3,7 @@
   <h1>纸间 PaperWeave</h1>
   <p><strong>为中英双语论文写作设计的本地工作台</strong></p>
   <p>对照修改两种语言，逐句审阅模型建议，把带修订的 Word 交给合作者。</p>
+  <p><a href="https://github.com/panandicoding/PaperWeave/releases/latest"><strong>下载最新版本</strong></a> · <a href="docs/guide.md#版本对比与按段恢复">查看版本对比教程</a></p>
   <p>
     <a href="https://github.com/panandicoding/PaperWeave/releases"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-5650be"></a>
     <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3572a5">
@@ -39,6 +40,14 @@ Windows 桌面版会自动打开浏览器。**初次体验可以不配置模型*
 | ![校验数字和术语](docs/screenshots/qa.png) | ![选择 Word 对比基准](docs/screenshots/tracked.png) |
 
 > 双向自动同步会以最后编辑的一侧为准，重译另一侧。需要独立保留两份人工稿时，请先在设置中关闭自动同步。模型生成的表述、数据和引用需要作者核实。
+
+## 比较两版稿件
+
+打开「修订 → 整篇快照」，点击一份快照旁的「对比」。例如，把样本量从 1,200 改成 1,250 后，可以用「数字变化」快速核对中英两侧。勾选需要找回的段落，即可恢复这几段的双语正文，其余段落、批注和术语保留。操作前会自动保存整篇快照。
+
+![版本对比中高亮样本量的变化，支持逐段选择恢复](docs/screenshots/comparison.png)
+
+「导出正文清单」会将当前筛选范围内的正文改动写入 TXT。清单不附批注和写作偏好，但包含旧文本，分享前请核对。
 
 ## 从源码启动
 

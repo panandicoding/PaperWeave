@@ -166,3 +166,116 @@ def test_append_is_one_decision_and_letter_labels_end_sentences():
     assert len(review.split("We chose A. Results follow.")) == 2
     assert len(review.split("J. Smith reported a gain. We confirmed it.")) == 2
     assert review.select("First. Second.", "Revised. Second. Third.", [2])[0] == "First. Second. Third."
+
+
+def test_snapshot_comparison_is_read_only_and_maps_ids(client):
+    pid = db.create_paper(title="Metrics", blocks=[
+        {"en": "We used 20 samples.", "zh": "使用了 20 个样本。"},
+        {"en": "Unchanged.", "zh": "未变。"},
+        {"kind": "locked", "text": "hidden", "meta": {"hidden": True}},
+    ])
+    url = "/api/papers/" + pid
+    seg = db.get_segments(pid)[0]
+    edit = "/api/segments/" + seg["id"]
+    sid = save(client, url)
+    diff = f"{url}/snapshots/{sid}/compare"
+    assert not client.get(diff).get_json()["changes"]
+    client.patch(edit, json={"side": "en", "value": "We used 25 samples."})
+    client.put(edit + "/note", json={"text": "Recheck data", "version": 0})
+    client.patch(url, json={"venue": "Test venue"})
+    client.post(url + "/glossary", json={"en": "sample", "zh": "样本"})
+    inserted = client.post(url + "/segments", json={"after_seq": 0}).get_json()["segment"]
+    other = save(client, url, "After")
+    response = client.get(diff).get_json()
+    result = response["changes"]
+    assert [c["category"] for c in result] == ["text", "note", "text", "term", "info"]
+    assert result[0]["fields"] == [{"key": "en", "before": seg["en"], "after": "We used 25 samples.", "numbers": True}]
+    assert result[0]["selectable"] and result[0]["id"] == seg["id"]
+    assert result[2]["action"] == "added" and not result[2]["selectable"]
+    assert result[2]["id"] == inserted["id"]
+    assert response["fingerprint"] == client.get(url + "/snapshots").get_json()["fingerprint"]
+    client.patch(edit, json={"side": "en", "value": "Now 30 samples."})
+    assert client.get(diff + "?against=" + other).get_json() == {"changes": result, "fingerprint": None}
+    reverse = client.get(f"{url}/snapshots/{other}/compare?against={sid}").get_json()["changes"]
+    assert any(r.get("action") == "removed" and not r["selectable"] for r in reverse)
+    foreign = "/api/papers/" + create_blank(client)
+    assert client.get(diff + "?against=" + save(client, foreign)).status_code == 404
+    assert client.get(f"{foreign}/snapshots/{sid}/compare").status_code == 404
+    assert len(client.get(url + "/snapshots").get_json()["snapshots"]) == 2
+
+
+def test_selective_restore_atomic_no_sync_and_undo(client, monkeypatch):
+    import app
+    import snapshots
+    pid = db.create_paper(title="Example", blocks=[
+        {"en": "Original 1", "zh": "原文 1"}, {"en": "Original 2", "zh": "原文 2"},
+        {"kind": "locked", "text": "locked"}, {"en": "hidden", "meta": {"hidden": True}}
+    ])
+    url = "/api/papers/" + pid
+    sid = save(client, url)
+    path = f"{url}/snapshots/{sid}"
+    a, b, locked, hidden = db.get_segments(pid)
+    edit = "/api/segments/" + a["id"]
+    first = client.get(path + "/compare").get_json()["fingerprint"]
+    client.patch(edit, json={"side": "en", "value": "New English"})
+    client.patch(edit, json={"side": "zh", "value": "新中文"})
+    client.patch("/api/segments/" + b["id"], json={"side": "en", "value": "Second"})
+    client.put(edit + "/note", json={"text": "Retain me", "version": 0})
+    client.post(url + "/glossary", json={"en": "term", "zh": "术语"})
+    other = db.get_segments(create_blank(client))[0]["id"]
+    before = db.get_segments(pid)
+    fingerprint = client.get(path + "/compare").get_json()["fingerprint"]
+
+    def apply(ids, fp=fingerprint):
+        return client.post(path + "/restore-segments", json={"ids": ids, "fingerprint": fp, "en": "ignored"})
+
+    assert apply([a["id"]], first).status_code == 409
+    for bad in [None, "x", [], [False], [{}], [a["id"], a["id"]], [a["id"], other],
+                [locked["id"]], [hidden["id"]]]:
+        assert apply(bad).status_code == 400
+    with monkeypatch.context() as m:
+        m.setattr(app.coordinator, "active_job", lambda _: True)
+        assert apply([a["id"]]).status_code == 409
+    with monkeypatch.context() as m:
+        original = snapshots.restore_selected
+
+        def fail(*args):
+            original(*args)
+            raise RuntimeError("abort transaction")
+
+        m.setattr(snapshots, "restore_selected", fail)
+        assert apply([a["id"]]).status_code == 500
+    assert db.get_segments(pid) == before
+    assert len(client.get(url + "/snapshots").get_json()["snapshots"]) == 1
+    monkeypatch.setattr(app.coordinator, "schedule_sync", lambda *_: pytest.fail("unexpected model sync"))
+    result = apply([a["id"]]).get_json()
+    assert result["count"] == 1 and result["backup"]["automatic"]
+    restored = db.get_segments(pid)
+    assert restored[1:] == before[1:]
+    for key in ("en", "zh", "sync_state", "en_source", "zh_source"):
+        assert restored[0][key] == a[key]
+    assert restored[0]["meta"]["review_note"]["text"] == "Retain me"
+    assert restored[0]["rev"] > before[0]["rev"]
+    assert db.get_glossary(pid)[0]["zh"] == "术语"
+    assert apply([a["id"]]).status_code == 409
+    assert client.patch(edit, json={"side": "zh", "value": "stale", "restore_id": ""}).status_code == 409
+    revisions = client.get(url + "/revisions").get_json()["revisions"]
+    assert [r["action"] for r in revisions[:2]] == ["snapshot", "snapshot"]
+    assert restore(client, url, result["backup"]["id"]).status_code == 200
+    assert db.get_segment(a["id"])["en"] == "New English"
+
+
+def test_multiple_selected_title_and_busy_state(client):
+    pid = db.create_paper(title="First", blocks=[{"kind": "title", "en": "First"},
+        {"en": "Baseline", "sync_state": "translating", "sync_target": "zh"}])
+    url = "/api/papers/" + pid
+    path = url + "/snapshots/" + save(client, url)
+    title, body = db.get_segments(pid)
+    client.patch(url, json={"title": "Second", "notes": "Keep my preference"})
+    client.patch("/api/segments/" + body["id"], json={"side": "en", "value": "New"})
+    fp = client.get(path + "/compare").get_json()["fingerprint"]
+    res = client.post(path + "/restore-segments", json={"ids": [title["id"], body["id"]], "fingerprint": fp})
+    assert res.get_json()["count"] == 2
+    assert db.get_paper_row(pid)["title"] == "First"
+    assert db.get_paper_row(pid)["notes"] == "Keep my preference"
+    assert db.get_segment(body["id"])["sync_state"] == "en_to_zh"

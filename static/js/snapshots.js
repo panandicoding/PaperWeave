@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { openModal, esc, icon, toast, formatDateTime } from './ui.js';
+import { openComparison } from './comparison.js';
 
 export function snapshotTime(s) {
   return formatDateTime(s.created_at) + s.created_at.slice(16, 19);
@@ -45,6 +46,7 @@ export function openSnapshots(workspace) {
           <span class="snapshot-icon">${icon(s.automatic ? 'history' : 'fileText',18)}</span>
           <div><strong>${esc(s.name)}</strong><small>${snapshotTime(s)} · ${s.segment_count} 段 · ${s.note_count} 条批注 · ${s.term_count} 个术语</small></div>
           <div class="snapshot-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-snap="compare">对比</button>
             <button type="button" class="btn btn-outline btn-sm" data-snap="restore">回滚</button>
             <button type="button" class="icon-btn" aria-label="删除快照 ${esc(s.name)}" data-snap="delete">${icon('trash',15)}</button>
           </div>
@@ -100,6 +102,8 @@ export function openSnapshots(workspace) {
     const id = button.closest('article').dataset.id;
     if (button.hasAttribute('data-cancel')) {
       render();
+    } else if (button.dataset.snap === 'compare') {
+      openComparison(workspace, items, id, () => openSnapshots(workspace));
     } else if (button.dataset.snap) {
       render(id, button.dataset.snap);
       $('[data-cancel]').focus();

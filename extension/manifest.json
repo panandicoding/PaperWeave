@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "纸间 PaperWeave · 双语摘录",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "minimum_chrome_version": "106",
   "description": "选取论文片段，对照编辑中英文并核对数字。可独立使用，也可送入本机纸间工作台。",
   "action": {

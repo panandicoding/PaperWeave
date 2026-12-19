@@ -79,7 +79,7 @@ def publish(paper_id: str, payload: dict) -> None:
 coordinator = Coordinator(publish)
 coordinator.recover_stale()
 
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 
 
 @app.before_request
@@ -635,6 +635,46 @@ def paper_snapshots(paper_id):
             saved = snapshots.save(conn, paper_id, current, name.strip())
             return jsonify(snapshot=saved), 201
         return jsonify(snapshots=snapshots.listing(conn, paper_id), fingerprint=snapshots.fingerprint(current))
+
+
+@app.get("/api/papers/<paper_id>/snapshots/<sid>/compare")
+def compare_snapshot(paper_id, sid):
+    against = request.args.get("against")
+    with dbm.db() as conn:
+        conn.execute("BEGIN")
+        before = snapshots.read(conn, paper_id, sid)
+        after = snapshots.read(conn, paper_id, against) if against else snapshots.state(conn, paper_id)
+    if before is None or after is None:
+        return api_error("快照或论文不存在，请重新选择。", 404)
+    return jsonify(changes=snapshots.compare(before, after),
+                   fingerprint=None if against else snapshots.fingerprint(after))
+
+
+@app.post("/api/papers/<paper_id>/snapshots/<sid>/restore-segments")
+def restore_selected_segments(paper_id, sid):
+    data = json_body()
+    ids = data.get("ids")
+    if (not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids)
+            or len(ids) != len(set(ids))):
+        return api_error("请勾选需要恢复的段落，不能重复选择。")
+    with coordinator.lock, dbm.db() as conn:
+        if coordinator.active_job(paper_id):
+            return api_error("请先停止批量翻译，再恢复所选段落。", 409, "job_active")
+        conn.execute("BEGIN IMMEDIATE")
+        target = snapshots.read(conn, paper_id, sid)
+        if target is None:
+            return api_error("快照不存在或已删除。", 404)
+        current = snapshots.state(conn, paper_id)
+        if data.get("fingerprint") != snapshots.fingerprint(current):
+            return api_error("稿件已改变，请刷新对比并重新选择。", 409, "snapshot_conflict")
+        eligible = snapshots.restorable(target, current)
+        if not eligible.issuperset(ids):
+            return api_error("只能恢复两个版本中都存在且正文有变化的可编辑段落。", 400)
+        backup = snapshots.restore_selected(conn, paper_id, current, target, sid, set(ids))
+        for seg_id in ids:
+            coordinator.cancel_segment(seg_id)
+    publish(paper_id, {"type": "paper_restored", "restore_id": backup["id"]})
+    return jsonify(backup=backup, count=len(ids))
 
 
 @app.delete("/api/papers/<paper_id>/snapshots/<sid>")

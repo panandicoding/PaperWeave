@@ -5,7 +5,7 @@
 ## Windows 10 / 11 x64
 
 1. 打开 [GitHub Releases](https://github.com/panandicoding/PaperWeave/releases)，在同一个版本的 Assets 中选安装包或免安装包，并下载 `SHA256SUMS.txt`。若从本地收到构建产物，可以直接使用相应文件。
-2. 在下载目录打开 PowerShell，运行 `Get-FileHash .\PaperWeave-1.6.0-windows-x64.msi -Algorithm SHA256`，换成实际文件名并比对校验值。校验值可检查下载完整性。当前包未做 Windows 代码签名，如有未知来源警告，请先核实来源或改用源码，切勿关闭系统安全保护。
+2. 在下载目录打开 PowerShell，运行 `Get-FileHash .\PaperWeave-1.7.0-windows-x64.msi -Algorithm SHA256`，换成实际文件名并比对校验值。校验值可检查下载完整性。当前包未做 Windows 代码签名，如有未知来源警告，请先核实来源或改用源码，切勿关闭系统安全保护。
 3. **安装版**　双击 MSI，完成后在开始菜单搜索 `PaperWeave`。程序安装在当前用户的 `%LOCALAPPDATA%\Programs\PaperWeave`。通过 Windows「已安装的应用」卸载。
 4. **免安装版**　将 ZIP 完整解压到普通文件夹。进入 PaperWeave 文件夹，双击 `PaperWeave.exe`。程序依赖同级 `_internal` 目录，不能只复制 EXE。退出后可移除程序文件夹。
 5. 窗口显示本机地址并打开默认浏览器。使用时将窗口最小化即可。浏览器关闭后可点「打开工作台」重开。退出前等稿件保存完毕，再关闭纸间窗口。

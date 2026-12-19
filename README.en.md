@@ -27,6 +27,14 @@ On Windows, use `py -3.12` to create the environment and `.venv\Scripts\python.e
 3. Optionally configure an OpenAI-compatible endpoint or local Ollama. With auto-sync enabled, editing either side retranslates the other side. Disable it to preserve two independent human drafts.
 4. Review suggestions and check terminology, numbers and protected citations. Select an original or snapshot baseline for a DOCX with native insertions and deletions.
 
+## Compare drafts and recover paragraphs
+
+Open **修订 → 整篇快照 → 对比**. Compare a snapshot with the current manuscript or another saved version. Switch between inline and parallel views, filter numeric changes, or download a plain-text report of the filtered text changes. The report includes previous wording and excludes review notes, terminology and writing preferences.
+
+When comparing with the current draft, select changed paragraphs to restore both languages together. PaperWeave saves a safety snapshot and retains current notes and terminology. Recovery runs locally without requesting a translation.
+
+![Snapshot comparison with numeric changes in English and Chinese](docs/screenshots/comparison.png)
+
 Local editing, checks and exports work without an API key. Model requests send relevant text to your chosen provider. Keys entered in settings are stored in plaintext on disk. This is a single-user loopback application. Do not expose the server to a public network. Tracked documents can contain deleted text.
 
 The project and extension are distributed under [AGPL-3.0-only](LICENSE). [Contributions](CONTRIBUTING.md) are welcome.

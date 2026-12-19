@@ -106,6 +106,7 @@ export const ACTION_LABEL = {
   humanize: '人工化重写',
   polish: '润色',
   restore: '恢复历史版本',
+  snapshot: '按段恢复',
 };
 
 export function esc(value) {
@@ -340,7 +341,7 @@ export function setButtonLoading(btn, loading, text = '') {
 // ---------------------------------------------------------------------------
 
 function tokenizeDiff(text) {
-  return String(text || '').match(/[\u4e00-\u9fff]|[A-Za-z0-9]+(?:['’\-][A-Za-z0-9]+)*|\s+|[^\sA-Za-z0-9\u4e00-\u9fff]+/g) || [];
+  return String(text || '').match(/[\u4e00-\u9fff]|\d{1,3}(?:,\d{3})+(?:\.\d+)?%?|\d+\.\d+%?|[A-Za-z0-9]+(?:['’\-][A-Za-z0-9]+)*|\s+|[^\sA-Za-z0-9\u4e00-\u9fff]+/g) || [];
 }
 
 export function diffHtml(prevText, nextText) {

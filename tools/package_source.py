@@ -15,15 +15,15 @@ MANIFEST = {
     ".github/ISSUE_TEMPLATE": "bug.yml feature.yml",
     ".github/workflows": "ci.yml release.yml installer.yml",
     "docs": "installation.md extension.md guide.md releasing.md",
-    "tools": "package_source.py build_windows.py audit_release.py windows.lock test_installer.ps1",
+    "tools": "package_source.py build_windows.py audit_release.py release_notes.py windows.lock test_installer.ps1",
     "extension": "manifest.json popup.html popup.css popup.js worker.js 16.png 32.png 48.png 128.png",
     "static": "index.html favicon.svg landscape.svg",
     "static/css": "app.css library.css editor.css",
-    "static/js": "api.js app.js library.js review.js snapshots.js ui.js workspace.js",
+    "static/js": "api.js app.js library.js review.js snapshots.js comparison.js ui.js workspace.js",
     "tests": """__init__.py browser_smoke.py browser_extension.py test_privacy.py conftest.py mock_llm.py test_api.py test_engine.py
                 test_glossary_csv.py test_insert_segment.py test_parsers.py test_providers.py
-                test_qa.py test_qa_xref.py test_review.py test_rich_blocks.py test_versions.py test_tracked.py""",
-    "docs/screenshots": "library.png workspace.png notes.png review.png qa.png style.png export.png snapshots.png tracked.png extension.png",
+                test_qa.py test_qa_xref.py test_review.py test_rich_blocks.py test_versions.py test_tracked.py test_release.py""",
+    "docs/screenshots": "library.png workspace.png notes.png review.png qa.png style.png export.png snapshots.png comparison.png tracked.png extension.png",
 }
 
 
